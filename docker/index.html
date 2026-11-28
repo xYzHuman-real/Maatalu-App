@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maatalu — Android Build &amp; Reviewer Portal</title>
+  <style>
+    :root {
+      --icy-top: #e4effc;
+      --icy-bg: #f2f7fd;
+      --sky-card: #ebf4fd;
+      --sky-border: #bed8f4;
+      --blue: #1d62b8;
+      --blue-deep: #13427e;
+      --navy: #0e2240;
+      --slate: #425a78;
+      --white: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--icy-top) 0%, var(--icy-bg) 55%, #dfeefc 100%);
+      color: var(--navy);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: linear-gradient(180deg, var(--white) 0%, var(--sky-card) 100%);
+      border: 1px solid var(--sky-border);
+      border-radius: 28px;
+      padding: 36px 32px;
+      box-shadow: 0 14px 36px rgba(29, 98, 184, 0.12);
+      text-align: center;
+    }
+    .monogram {
+      width: 76px;
+      height: 76px;
+      border-radius: 24px;
+      margin: 0 auto 18px;
+      background: linear-gradient(180deg, #3e83d6, var(--blue), var(--blue-deep));
+      color: var(--white);
+      font-size: 38px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(29, 98, 184, 0.28);
+    }
+    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.02em; }
+    .tagline { margin: 0 0 24px; color: var(--slate); font-size: 18px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-block;
+      padding: 14px 24px;
+      border-radius: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      font-size: 16px;
+      transition: transform 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--blue);
+      color: var(--white);
+      box-shadow: 0 6px 16px rgba(29, 98, 184, 0.25);
+    }
+    .btn-secondary {
+      background: var(--white);
+      color: var(--blue-deep);
+      border: 1px solid var(--sky-border);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--sky-border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 6px 18px rgba(29, 98, 184, 0.07);
+    }
+    .card.sky {
+      background: var(--sky-card);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: var(--blue-deep);
+    }
+    .card p, .card li {
+      color: var(--slate);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+    pre {
+      background: var(--navy);
+      color: #e4effc;
+      padding: 12px 14px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      background: #dfeefc;
+      color: var(--blue-deep);
+      border: 1px solid var(--sky-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="monogram">M</div>
+      <div class="badge">Compiled Inside Docker &middot; Zero API Keys Required</div>
+      <h1>Maatalu</h1>
+      <p class="tagline">Your phone, in your language.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/maatalu-debug.apk" download>Download Android APK (Debug)</a>
+        <a class="btn btn-secondary" href="/test-report/index.html">View Automated Test Report</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Install on Android Device or Emulator</h2>
+        <p>This APK was compiled directly from the repository source inside Docker during <code>docker compose up --build</code>.</p>
+        <pre>adb install -r maatalu-debug.apk</pre>
+        <p>Requires Android 7.0+ (API 24) and runs completely offline without any API keys or accounts.</p>
+      </article>
+
+      <article class="card sky">
+        <h2>Prototype Transparency</h2>
+        <ul>
+          <li>6 native languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam.</li>
+          <li>Native Android <code>SpeechRecognizer</code> &amp; <code>TextToSpeech</code> with manual fallback.</li>
+          <li>Outgoing messaging, translation, and inbox alerts run in clearly labeled offline simulation mode.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
