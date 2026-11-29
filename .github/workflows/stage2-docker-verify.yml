@@ -1,0 +1,64 @@
+name: Stage 2 Android and Docker Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Android APK and run JVM/Robolectric tests in Docker builder
+        run: docker build --target builder -t maatalu-stage2-builder .
+
+      - name: Extract APK and test reports from builder
+        run: |
+          mkdir -p output/test-report
+          cid=$(docker create maatalu-stage2-builder)
+          docker cp "$cid:/workspace/app/build/outputs/apk/debug/app-debug.apk" output/maatalu-debug.apk
+          docker cp "$cid:/workspace/app/build/reports/tests/testDebugUnitTest/." output/test-report/
+          docker rm "$cid"
+
+      - name: Build complete Docker reviewer portal image
+        run: docker compose build
+
+      - name: Run reviewer portal container and health check
+        run: |
+          docker compose up -d
+          for i in $(seq 1 30); do
+            if curl --fail http://localhost:8080/health; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --output /dev/null http://localhost:8080/maatalu-debug.apk
+          curl --fail --output /dev/null http://localhost:8080/test-report/index.html
+          docker compose ps
+
+      - name: Upload APK and test report
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maatalu-stage2-build
+          path: |
+            output/maatalu-debug.apk
+            output/test-report/
+          retention-days: 14
+
+      - name: Docker logs on failure
+        if: failure()
+        run: docker compose logs || true
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down --volumes || true
