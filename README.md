@@ -80,11 +80,7 @@ Maatalu turns everyday communication into a calm, large-print, voice-guided expe
 3. Select a connected Android device or Emulator and click **Run (`app`)**.
 
 ### Option B: Command Line (Gradle)
-Ensure `ANDROID_SDK_ROOT` is set (with SDK `platforms;android-36.1` and `build-tools;36.0.0`). If `debug.keystore` does not exist yet, restore the included debug keystore:
-
-```bash
-base64 -d debug.keystore.base64 > debug.keystore
-```
+Ensure `ANDROID_SDK_ROOT` is set (with SDK `platforms;android-36.1` and `build-tools;36.0.0`). The debug keystore is generated locally or during the Docker build; no keystore file is committed.
 
 Then build and test:
 
@@ -125,10 +121,10 @@ No `.env` file, API keys, or external containers are required to run Docker.
 
 ## Configuration Requirements
 
-- **API Keys / `.env`:** None required. `.env.example` contains only a commented template placeholder and is not required to build or run Maatalu.
+- **API Keys / `.env`:** None required. The `.env.example` file is a Stage 2 note only; no API keys or secrets are required to build or run Maatalu.
 - **Google Sign-In (Optional):**
-  - The repository includes `app/google-services.json` scoped strictly to `com.aistudio.maatalu.kwrxqv` (containing only public Firebase client identifiers, no private server secrets) signed with the repository's debug SHA-1 fingerprint.
-  - If you build with a different keystore or remove `app/google-services.json`, `app/build.gradle.kts` (`MissingGoogleServicesStrategy.WARN`) still compiles cleanly; **Continue with Google** will honestly report that Google Sign-In is not configured, and **Demo Mode (Local Prototype)** works offline.
+  - `app/google-services.json` is **not included** in this repository. The Gradle Google Services plugin is configured to warn rather than fail when Firebase configuration is missing, so the app can still build.
+  - **Continue with Google** requires a Firebase project, a matching `google-services.json`, and correctly registered signing fingerprints. Without those, use **Continue in Demo Mode (Local Prototype)**, which works locally without Firebase.
   - To enable Google Sign-In with your own Firebase project, place your own `app/google-services.json` in `app/` and register your signing SHA-1/SHA-256 fingerprint in Firebase Console with the Google Sign-In provider enabled.
 
 ---

@@ -2,5 +2,5 @@
   "name": "Maatalu",
   "description": "Voice-first multilingual accessibility app helping elders and non-English speakers send messages, listen to messages, and understand notifications in their own language.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

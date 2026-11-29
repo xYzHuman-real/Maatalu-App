@@ -27,9 +27,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /workspace
 COPY . /workspace
 
-# Restore debug signing keystore from debug.keystore.base64 (no API keys or secrets needed)
-RUN if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then \
-        base64 -d debug.keystore.base64 > debug.keystore; \
+# Generate a standard debug keystore in the disposable builder image if one is absent.
+# This key is for debug APK signing only, not a production release.
+RUN if [ ! -f debug.keystore ]; then \
+        keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey \
+        -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+        -dname "CN=Android Debug,O=Android,C=US"; \
     fi
 
 # Run unit & Robolectric tests and assemble the debug APK
