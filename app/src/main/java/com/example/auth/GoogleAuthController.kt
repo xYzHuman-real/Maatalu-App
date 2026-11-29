@@ -10,10 +10,9 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseUser
@@ -35,10 +34,7 @@ sealed interface GoogleAuthResult {
 
 /**
  * Genuine Google Sign-In controller backed by Jetpack Credential Manager
- * (`GetSignInWithGoogleOption`) and Firebase Authentication.
- *
- * Strictly uses Google Sign-In exclusively (never anonymous or email/password auth)
- * and never fabricates a successful login if Google Sign-In is unavailable or unconfigured.
+ * and Firebase Authentication. Sign-in is never faked.
  */
 object GoogleAuthController {
 
@@ -58,12 +54,19 @@ object GoogleAuthController {
         return runCatching { Firebase.auth.currentUser }.getOrNull()
     }
 
-    private fun resolveWebClientId(context: Context): String? {
-        return runCatching {
-            val id = context.getString(R.string.default_web_client_id).trim()
-            id.takeIf { it.isNotBlank() }
-        }.getOrNull()
-    }
+    /**
+     * Resolve Google Services-generated resource dynamically so a clean Stage 2 clone
+     * can compile even when Firebase configuration is intentionally absent.
+     */
+    private fun resolveWebClientId(context: Context): String? = runCatching {
+        val resourceId = context.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            context.packageName
+        )
+        if (resourceId == 0) return null
+        context.getString(resourceId).trim().takeIf { it.isNotBlank() }
+    }.getOrNull()
 
     private fun Context.findActivity(): Activity? {
         var current: Context? = this
@@ -90,11 +93,8 @@ object GoogleAuthController {
             return GoogleAuthResult.Error("Unable to open Google account chooser on this screen.")
         }
 
-        // One credential option per GetCredentialRequest keeps the bottom sheet responsive on API 36
         val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(signInOption)
-            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
         val credentialManager = CredentialManager.create(activity)
 
         return try {
@@ -106,11 +106,8 @@ object GoogleAuthController {
                 val authResult = Firebase.auth.signInWithCredential(firebaseCredential).await()
                 val user = authResult.user
                 GoogleAuthResult.Success(
-                    displayName = user?.displayName
-                        ?: googleIdTokenCredential.displayName
-                        ?: "",
-                    email = user?.email
-                        ?: googleIdTokenCredential.id
+                    displayName = user?.displayName ?: googleIdTokenCredential.displayName ?: "",
+                    email = user?.email ?: googleIdTokenCredential.id
                 )
             } else {
                 Log.w(TAG, "Unexpected credential type received: ${credential.type}")
@@ -130,11 +127,7 @@ object GoogleAuthController {
         }
     }
 
-    fun signOut(
-        context: Context,
-        scope: CoroutineScope,
-        onComplete: () -> Unit
-    ) {
+    fun signOut(context: Context, scope: CoroutineScope, onComplete: () -> Unit) {
         val credentialManager = CredentialManager.create(context)
         scope.launch {
             withContext(NonCancellable) {
