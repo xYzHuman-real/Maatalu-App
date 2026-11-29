@@ -2,6 +2,7 @@ package com.example.voice
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -134,10 +135,6 @@ class VoiceController(private val context: Context) {
                                     _activeSpeakingTag.value = null
                                     _playbackProgress.value = 0 to 0
                                 }
-                            } else if (utteranceId == expectedId && !_isPaused.value) {
-                                _isSpeaking.value = false
-                                _activeSpeakingTag.value = null
-                                _playbackProgress.value = 0 to 0
                             }
                         }
 
@@ -486,13 +483,16 @@ class VoiceController(private val context: Context) {
 
                         override fun onError(error: Int) {
                             _rmsLevel.value = 0f
+                            val isApi31LanguageError = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (
+                                error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                                    error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                                )
                             val needsFallback = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
                                 error == SpeechRecognizer.ERROR_SERVER ||
                                 error == SpeechRecognizer.ERROR_NETWORK ||
                                 error == SpeechRecognizer.ERROR_CLIENT ||
                                 error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ||
-                                error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-                                error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                                isApi31LanguageError
                             _listeningState.value = ListeningState.Error(error, needsFallback)
                         }
 

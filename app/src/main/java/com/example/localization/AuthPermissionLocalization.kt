@@ -152,15 +152,15 @@ object AuthPermissionLocalization {
             ),
             LegalSection(
                 "3. Notifications & Android Notification Access",
-                "Notification permission lets Maatalu show alerts on your phone. Reading notifications from other apps requires manually turning on Notification Access in Android Settings. In this prototype, demo notifications are used unless you enable system access."
+                "Notification permission lets Maatalu show alerts on your phone. Reading notifications from other apps requires manually turning on Notification Access in Android Settings. In this prototype, Maatalu displays clearly labeled local demo notifications and does not read live notifications from other apps."
             ),
             LegalSection(
                 "4. Contacts",
-                "Contacts permission is optional. Maatalu never reads your contacts unless you explicitly allow it. Otherwise, built-in demo contacts are used."
+                "Contacts permission is optional and checked only for device readiness in this prototype. Maatalu currently uses built-in demo contacts and never reads, uploads, or messages your real phone contacts."
             ),
             LegalSection(
-                "5. Local Storage & Translation",
-                "Your language choices, preferences, and simulated message history are stored locally on your device using Android DataStore and Room SQLite without custom end-to-end encryption. Translation and outgoing messaging in this prototype run locally in offline simulation mode and do not send real SMS or WhatsApp messages."
+                "5. Local Storage, Read & Speak & Translation",
+                "Your language choices, preferences, and simulated message history are stored locally on your device using Android DataStore and Room SQLite without custom end-to-end encryption. Read & Speak uses your phone's built-in Android Text-to-Speech and SpeechRecognizer with no AI or external APIs. Translation and outgoing messaging in this prototype run locally in offline simulation mode and do not send real SMS or WhatsApp messages."
             ),
             LegalSection(
                 "6. Your Privacy Controls",

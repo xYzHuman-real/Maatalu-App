@@ -475,7 +475,7 @@ fun SettingsScreen(
                             )
                             PermissionStatusRow(
                                 label = authStrings.labelContacts,
-                                status = if (permissionSnapshot.contactsGranted) authStrings.statusAvailable else authStrings.statusNotGranted,
+                                status = if (permissionSnapshot.contactsGranted) authStrings.statusGranted else authStrings.statusNotGranted,
                                 positive = permissionSnapshot.contactsGranted
                             )
                             PermissionStatusRow(

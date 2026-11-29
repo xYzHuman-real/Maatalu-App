@@ -26,7 +26,7 @@
       padding: 40px 20px;
     }
     .container {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .hero {
@@ -81,7 +81,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 16px;
       margin-top: 22px;
     }
@@ -130,7 +130,7 @@
   <main class="container">
     <section class="hero">
       <div class="monogram">M</div>
-      <div class="badge">Compiled Inside Docker &middot; Zero API Keys Required</div>
+      <div class="badge">Phases 1–7 Compiled Inside Docker &middot; Zero API Keys Required</div>
       <h1>Maatalu</h1>
       <p class="tagline">Your phone, in your language.</p>
       <div class="actions">
@@ -142,17 +142,18 @@
     <section class="grid">
       <article class="card">
         <h2>Install on Android Device or Emulator</h2>
-        <p>This APK was compiled directly from the repository source inside Docker during <code>docker compose up --build</code>.</p>
+        <p>This native Kotlin + Jetpack Compose APK was compiled directly from source inside Docker during <code>docker compose up --build</code>.</p>
         <pre>adb install -r maatalu-debug.apk</pre>
-        <p>Requires Android 7.0+ (API 24) and runs completely offline without any API keys or accounts.</p>
+        <p>Requires Android 7.0+ (API 24). Supports offline Prototype Demo Mode with zero API keys, plus optional Google Sign-In via Firebase Auth.</p>
       </article>
 
       <article class="card sky">
-        <h2>Prototype Transparency</h2>
+        <h2>Implemented Capabilities (Phases 1–7)</h2>
         <ul>
-          <li>6 native languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam.</li>
-          <li>Native Android <code>SpeechRecognizer</code> &amp; <code>TextToSpeech</code> with manual fallback.</li>
-          <li>Outgoing messaging, translation, and inbox alerts run in clearly labeled offline simulation mode.</li>
+          <li>6 languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam.</li>
+          <li>Mandatory Privacy &amp; Terms consent, Google Sign-In + Demo Mode, and visual native-language Permission Onboarding.</li>
+          <li><strong>Read &amp; Speak (No AI):</strong> native Android TTS (Read Aloud, Pause, Resume, Repeat, Stop), editable speech-to-text, honest missing-voice detection, and rule-based voice commands.</li>
+          <li>Simulated outgoing messaging, demo inbox/notifications, local Room history, and DataStore persistence.</li>
         </ul>
       </article>
     </section>

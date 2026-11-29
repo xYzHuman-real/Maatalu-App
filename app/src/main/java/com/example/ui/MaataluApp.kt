@@ -158,6 +158,7 @@ fun MaataluApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshPermissions()
+                viewModel.refreshReadSpeakVoices()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
