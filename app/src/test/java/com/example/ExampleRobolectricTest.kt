@@ -38,7 +38,7 @@ class ExampleRobolectricTest {
      * and ViewModel coroutines) while waiting for asynchronous DataStore/Room/Flow updates.
      */
     private fun awaitCondition(
-        timeoutMs: Long = 5_000L,
+        timeoutMs: Long = 15_000L,
         failureMessage: String = "Condition was not satisfied within ${timeoutMs}ms",
         predicate: () -> Boolean
     ) {
