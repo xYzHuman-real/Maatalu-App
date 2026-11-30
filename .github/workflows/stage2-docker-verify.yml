@@ -18,6 +18,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify hackathon code volume
+        run: |
+          kotlin_lines=$(find app/src/main/java -name '*.kt' -type f -print0 | xargs -0 cat | wc -l)
+          echo "Main Kotlin source lines: $kotlin_lines"
+          test "$kotlin_lines" -ge 300
+
       - name: Build Android APK and run JVM/Robolectric tests in Docker builder
         run: docker build --target builder -t maatalu-stage2-builder .
 
@@ -43,6 +49,10 @@ jobs:
           done
           curl --fail --output /dev/null http://localhost:8080/maatalu-debug.apk
           curl --fail --output /dev/null http://localhost:8080/test-report/index.html
+          curl --fail --silent --show-error http://localhost:8080/ | tee /tmp/reviewer-home.html
+          grep -Fq 'Welcome to Maatalu' /tmp/reviewer-home.html
+          grep -Fq 'Read & Speak' /tmp/reviewer-home.html
+          grep -Fq 'Web preview notice' /tmp/reviewer-home.html
           docker compose ps
 
       - name: Upload APK and test report
