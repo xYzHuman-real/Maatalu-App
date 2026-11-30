@@ -23,6 +23,7 @@ jobs:
           kotlin_lines=$(find app/src/main/java -name '*.kt' -type f -print0 | xargs -0 cat | wc -l)
           echo "Main Kotlin source lines: $kotlin_lines"
           test "$kotlin_lines" -ge 300
+          test ! -f .env
 
       - name: Build Android APK and run JVM/Robolectric tests in Docker builder
         run: docker build --target builder -t maatalu-stage2-builder .
