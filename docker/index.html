@@ -1,162 +1,28 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Maatalu — Android Build &amp; Reviewer Portal</title>
-  <style>
-    :root {
-      --icy-top: #e4effc;
-      --icy-bg: #f2f7fd;
-      --sky-card: #ebf4fd;
-      --sky-border: #bed8f4;
-      --blue: #1d62b8;
-      --blue-deep: #13427e;
-      --navy: #0e2240;
-      --slate: #425a78;
-      --white: #ffffff;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, var(--icy-top) 0%, var(--icy-bg) 55%, #dfeefc 100%);
-      color: var(--navy);
-      min-height: 100vh;
-      padding: 40px 20px;
-    }
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-    }
-    .hero {
-      background: linear-gradient(180deg, var(--white) 0%, var(--sky-card) 100%);
-      border: 1px solid var(--sky-border);
-      border-radius: 28px;
-      padding: 36px 32px;
-      box-shadow: 0 14px 36px rgba(29, 98, 184, 0.12);
-      text-align: center;
-    }
-    .monogram {
-      width: 76px;
-      height: 76px;
-      border-radius: 24px;
-      margin: 0 auto 18px;
-      background: linear-gradient(180deg, #3e83d6, var(--blue), var(--blue-deep));
-      color: var(--white);
-      font-size: 38px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 10px 24px rgba(29, 98, 184, 0.28);
-    }
-    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.02em; }
-    .tagline { margin: 0 0 24px; color: var(--slate); font-size: 18px; }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      justify-content: center;
-    }
-    .btn {
-      display: inline-block;
-      padding: 14px 24px;
-      border-radius: 16px;
-      font-weight: 600;
-      text-decoration: none;
-      font-size: 16px;
-      transition: transform 0.12s ease;
-    }
-    .btn:hover { transform: translateY(-1px); }
-    .btn-primary {
-      background: var(--blue);
-      color: var(--white);
-      box-shadow: 0 6px 16px rgba(29, 98, 184, 0.25);
-    }
-    .btn-secondary {
-      background: var(--white);
-      color: var(--blue-deep);
-      border: 1px solid var(--sky-border);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 16px;
-      margin-top: 22px;
-    }
-    .card {
-      background: var(--white);
-      border: 1px solid var(--sky-border);
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 6px 18px rgba(29, 98, 184, 0.07);
-    }
-    .card.sky {
-      background: var(--sky-card);
-    }
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 18px;
-      color: var(--blue-deep);
-    }
-    .card p, .card li {
-      color: var(--slate);
-      line-height: 1.55;
-      font-size: 15px;
-    }
-    pre {
-      background: var(--navy);
-      color: #e4effc;
-      padding: 12px 14px;
-      border-radius: 12px;
-      overflow-x: auto;
-      font-size: 13px;
-    }
-    .badge {
-      display: inline-block;
-      background: #dfeefc;
-      color: var(--blue-deep);
-      border: 1px solid var(--sky-border);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-  </style>
-</head>
-<body>
-  <main class="container">
-    <section class="hero">
-      <div class="monogram">M</div>
-      <div class="badge">Phases 1–7 Compiled Inside Docker &middot; Zero API Keys Required</div>
-      <h1>Maatalu</h1>
-      <p class="tagline">Your phone, in your language.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/maatalu-debug.apk" download>Download Android APK (Debug)</a>
-        <a class="btn btn-secondary" href="/test-report/index.html">View Automated Test Report</a>
-      </div>
-    </section>
-
-    <section class="grid">
-      <article class="card">
-        <h2>Install on Android Device or Emulator</h2>
-        <p>This native Kotlin + Jetpack Compose APK was compiled directly from source inside Docker during <code>docker compose up --build</code>.</p>
-        <pre>adb install -r maatalu-debug.apk</pre>
-        <p>Requires Android 7.0+ (API 24). Supports offline Prototype Demo Mode with zero API keys, plus optional Google Sign-In via Firebase Auth.</p>
-      </article>
-
-      <article class="card sky">
-        <h2>Implemented Capabilities (Phases 1–7)</h2>
-        <ul>
-          <li>6 languages: English, Telugu, Hindi, Tamil, Kannada, Malayalam.</li>
-          <li>Mandatory Privacy &amp; Terms consent, Google Sign-In + Demo Mode, and visual native-language Permission Onboarding.</li>
-          <li><strong>Read &amp; Speak (No AI):</strong> native Android TTS (Read Aloud, Pause, Resume, Repeat, Stop), editable speech-to-text, honest missing-voice detection, and rule-based voice commands.</li>
-          <li>Simulated outgoing messaging, demo inbox/notifications, local Room history, and DataStore persistence.</li>
-        </ul>
-      </article>
-    </section>
-  </main>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maatalu — Your phone, in your language</title>
+<style>
+:root{--blue:#2369c8;--deep:#164b94;--ink:#17283e;--muted:#63748b;--bg:#f4f8fd;--line:#e2eaf4;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#eaf4ff,#f7faff 52%,#eef5ff);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{max-width:1050px;margin:auto;padding:24px 18px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#4389e6,#174d9b);color:white;display:grid;place-items:center;font-weight:800;font-size:23px;box-shadow:0 7px 18px #2868bd33}.brandname{font-weight:750;font-size:21px}.tag{font-size:13px;color:var(--muted);margin-top:2px}.tools{display:flex;gap:10px;flex-wrap:wrap}.tools a{font-size:12px;text-decoration:none;color:var(--deep);background:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:12px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px}.side,.screen{background:#ffffffd9;border:1px solid #dce7f4;border-radius:24px;box-shadow:0 12px 35px #184c8a0c}.side{padding:22px}.screen{padding:26px;min-height:550px}.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--blue);font-weight:750}.side h2{font-size:23px;margin:10px 0}.side p{color:var(--muted);font-size:14px;line-height:1.55}.nav{display:grid;gap:8px;margin:22px 0}.nav button{border:0;background:transparent;border-radius:13px;padding:13px;text-align:left;font-size:14px;color:#44566e;cursor:pointer}.nav button.active,.nav button:hover{background:#eaf3ff;color:var(--deep);font-weight:700}.pill{font-size:12px;color:#506780;background:#f3f7fc;border:1px solid var(--line);padding:8px 10px;border-radius:999px;display:inline-block}.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.heading h1{font-size:29px;margin:8px 0 5px}.heading p{margin:0;color:var(--muted);font-size:14px}.hello{margin:24px 0 18px;padding:22px;border-radius:20px;background:linear-gradient(135deg,#eaf4ff,#f8fbff);border:1px solid #dceafa}.hello h3{margin:0 0 8px;font-size:20px}.hello p{margin:0;color:#546982;font-size:14px;line-height:1.5}.mic{display:grid;place-items:center;margin:20px auto 10px;width:100px;height:100px;border-radius:50%;background:linear-gradient(145deg,#4689e7,#1e5bb1);color:#fff;border:7px solid #e5f0ff;box-shadow:0 12px 26px #2868bb30;font-size:32px;cursor:pointer}.mic:active{transform:scale(.97)}.miclabel{text-align:center;font-size:13px;color:var(--muted)}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}.tile{padding:18px;border:1px solid var(--line);border-radius:18px;background:#fff}.tile h3{font-size:16px;margin:0 0 7px}.tile p{font-size:13px;line-height:1.45;color:var(--muted);margin:0}.demo-note{border:1px dashed #b7cee9;border-radius:13px;padding:12px;margin-top:16px;color:#4e6680;font-size:12px;line-height:1.5;background:#f8fbff}.field{display:grid;gap:7px;margin:18px 0}.field label{font-size:13px;font-weight:650}.field select,.field textarea{width:100%;border:1px solid #dbe5f1;border-radius:12px;padding:12px;background:#fff;color:var(--ink);font:inherit}.field textarea{min-height:105px;resize:vertical}.action{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}.result{margin-top:15px;padding:16px;background:#f2f7ff;border-radius:14px;color:#314e70;line-height:1.55;font-size:14px;display:none}.message{border:1px solid var(--line);border-radius:14px;padding:15px;margin:10px 0}.message strong{display:block;margin-bottom:5px}.small{font-size:12px;color:var(--muted)}.foot{margin-top:20px;text-align:center;color:#72849a;font-size:12px}
+@media(max-width:760px){.main{grid-template-columns:1fr}.screen{min-height:unset}.top{align-items:flex-start}.tools a{padding:8px}.tiles{grid-template-columns:1fr}.heading h1{font-size:25px}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="brand"><div class="logo">M</div><div><div class="brandname">Maatalu</div><div class="tag">Your phone, in your language.</div></div></div><div class="tools"><a href="/maatalu-debug.apk" download>Download APK</a><a href="/test-report/index.html">Test report</a></div></header>
+<div class="main"><aside class="side"><span class="eyebrow">Accessible communication</span><h2>Simple. Spoken. Familiar.</h2><p>Designed to help older adults and people who find English, typing, or complex phone screens difficult feel more confident using their phones.</p><div class="nav"><button class="active" onclick="showPage('home',this)">⌂ &nbsp; Home</button><button onclick="showPage('messages',this)">▤ &nbsp; Messages</button><button onclick="showPage('read',this)">◉ &nbsp; Read & Speak</button></div><span class="pill">6 languages • Voice-first concept</span><div class="demo-note"><strong>Web preview notice:</strong> This port is an interactive showcase. Voice recognition, Android permissions, notification access, and message sending are simulations here. Use the APK for native functionality.</div></aside>
+<main class="screen" id="screen"><div class="heading"><div><span class="eyebrow">Demo preview</span><h1>Welcome to Maatalu</h1><p>Use the sample controls to explore the idea.</p></div><span class="pill">Web showcase</span></div>
+<section class="hello"><h3>How can I help you?</h3><p>Speak naturally—or choose a feature below. The native Android app is designed to guide you in your preferred language.</p><button class="mic" onclick="micDemo()" aria-label="Simulated microphone">🎙</button><div class="miclabel" id="miclabel">Tap microphone (simulated)</div></section>
+<div class="tiles"><div class="tile" onclick="showPage('read',document.querySelectorAll('.nav button')[2])" style="cursor:pointer"><h3>Read & Speak</h3><p>Understand text in a language you prefer, and listen to it aloud.</p></div><div class="tile" onclick="showPage('messages',document.querySelectorAll('.nav button')[1])" style="cursor:pointer"><h3>Messages</h3><p>Review a sample conversation and explore voice-assisted communication.</p></div></div></main></div>
+<div class="foot">Maatalu • Native Android prototype with web-based reviewer showcase</div></div>
+<script>
+function showPage(page,btn){document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');const s=document.getElementById('screen');
+if(page==='home'){s.innerHTML='<div class="heading"><div><span class="eyebrow">Demo preview</span><h1>Welcome to Maatalu</h1><p>Use the sample controls to explore the idea.</p></div><span class="pill">Web showcase</span></div><section class="hello"><h3>How can I help you?</h3><p>Speak naturally—or choose a feature below. The native Android app is designed to guide you in your preferred language.</p><button class="mic" onclick="micDemo()">🎙</button><div class="miclabel" id="miclabel">Tap microphone (simulated)</div></section><div class="tiles"><div class="tile" onclick="showPage(\'read\',document.querySelectorAll(\'.nav button\')[2])" style="cursor:pointer"><h3>Read & Speak</h3><p>Understand text in a language you prefer, and listen to it aloud.</p></div><div class="tile" onclick="showPage(\'messages\',document.querySelectorAll(\'.nav button\')[1])" style="cursor:pointer"><h3>Messages</h3><p>Review a sample conversation and explore voice-assisted communication.</p></div></div>';
+}else if(page==='messages'){s.innerHTML='<div class="heading"><div><span class="eyebrow">Sample conversation</span><h1>Messages</h1><p>See how a voice-guided message experience can be simplified.</p></div></div><div class="message"><strong>Amma</strong><div>Are you coming home for dinner today?</div><div class="small">Sample incoming message</div></div><div class="message"><strong>You (reply example)</strong><div>Yes, I will be home by 7 PM.</div><div class="small">Illustrative reply — not sent</div></div><button class="action" onclick="alert(\'Demo only: message sending is not connected in this web showcase. Try the native APK for the prototype workflow.\')">Try voice reply (simulation)</button><div class="demo-note">This conversation is sample content. No messages are sent from this page.</div>';
+}else{s.innerHTML='<div class="heading"><div><span class="eyebrow">Language assistance</span><h1>Read & Speak</h1><p>Preview the translation and listening concept.</p></div></div><div class="field"><label for="target">Listen in</label><select id="target"><option value="te">Telugu</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="kn">Kannada</option><option value="ml">Malayalam</option><option value="en">English</option></select></div><div class="field"><label for="sample">Text to understand</label><textarea id="sample">Your appointment is scheduled for tomorrow at 10 AM.</textarea></div><button class="action" onclick="translateDemo()">Show sample translation</button><div class="result" id="result"></div><div class="demo-note">Sample translation preview only. This web showcase does not use live translation or text-to-speech. The native APK contains the implemented translation and speech features.</div>';
+}}
+function micDemo(){const l=document.getElementById('miclabel');if(l)l.textContent='Simulation: voice input would start in the native app.'}
+function translateDemo(){const lang=document.getElementById('target').value;const text=document.getElementById('sample').value;const examples={te:'మీ అపాయింట్‌మెంట్ రేపు ఉదయం 10 గంటలకు నిర్ణయించబడింది.',hi:'आपकी अपॉइंटमेंट कल सुबह 10 बजे निर्धारित है।',ta:'உங்கள் சந்திப்பு நாளை காலை 10 மணிக்கு திட்டமிடப்பட்டுள்ளது.',kn:'ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ನಾಳೆ ಬೆಳಿಗ್ಗೆ 10 ಗಂಟೆಗೆ ನಿಗದಿಯಾಗಿದೆ.',ml:'നിങ്ങളുടെ അപ്പോയിന്റ്മെന്റ് നാളെ രാവിലെ 10 മണിക്ക് നിശ്ചയിച്ചിരിക്കുന്നു.',en:'Your appointment is scheduled for tomorrow at 10 AM.'};const r=document.getElementById('result');r.style.display='block';r.innerHTML='<strong>Sample result</strong><br>'+examples[lang]+'<br><span class="small">This is a preset illustrative sample; your entered text is not translated by this web page.</span>'}
+</script></body></html>
