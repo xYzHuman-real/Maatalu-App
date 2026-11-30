@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -48,9 +50,12 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,6 +101,8 @@ import com.example.ui.theme.WarmAmber
 import com.example.ui.theme.WarmAmberBorder
 import com.example.ui.theme.WarmAmberContainer
 import com.example.ui.theme.WarmWhiteBackground
+import com.example.translation.TranslationEngineKind
+import com.example.translation.TranslationModelAvailability
 import com.example.viewmodel.MaataluViewModel
 import com.example.viewmodel.ReadSpeakUiState
 import com.example.voice.ListeningState
@@ -130,11 +137,13 @@ fun ReadSpeakScreen(
     onPasteText: (String?) -> Unit,
     onClearText: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onTranslatePreview: () -> Unit,
     onReadAloud: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onRepeat: () -> Unit,
     onStop: () -> Unit,
+    onLeaveScreen: () -> Unit,
     onSpeakToTypeClick: () -> Unit,
     onSpeakCommandClick: () -> Unit,
     onRunVoiceCommand: (String) -> Unit,
@@ -148,6 +157,10 @@ fun ReadSpeakScreen(
     val isListeningNow = listeningState is ListeningState.Listening
     val isVoiceInstalledForActive = ttsReady && supportedTtsLanguages.contains(activeLanguage)
     val hasLongText = uiState.text.trim().length >= 400
+    val needsTranslation = uiState.text.isNotBlank() &&
+        !uiState.isUnsupportedSourceScript &&
+        uiState.detectedSourceLanguage != null &&
+        uiState.detectedSourceLanguage != activeLanguage
 
     LaunchedEffect(ttsReady) {
         onRefreshVoices()
@@ -161,7 +174,7 @@ fun ReadSpeakScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            onStop()
+            onLeaveScreen()
         }
     }
 
@@ -172,7 +185,7 @@ fun ReadSpeakScreen(
                 title = readSpeakStrings.screenTitle,
                 backLabel = strings.backButton,
                 onBack = {
-                    onStop()
+                    onLeaveScreen()
                     onBack()
                 }
             )
@@ -219,6 +232,8 @@ fun ReadSpeakScreen(
                             supportedTtsLanguages = supportedTtsLanguages,
                             isReading = isReadingThis,
                             isPaused = isPausedThis,
+                            isTranslating = uiState.isTranslating,
+                            isDownloadingModel = uiState.isDownloadingModel,
                             playbackProgress = playbackProgress,
                             reducedMotion = reducedMotion,
                             onSelectLanguage = onSelectLanguage
@@ -308,6 +323,30 @@ fun ReadSpeakScreen(
                                                     color = WarmAmber
                                                 )
                                             }
+                                            OutlinedButton(
+                                                onClick = { openAndroidTtsSettings(context) },
+                                                shape = RoundedCornerShape(14.dp),
+                                                border = BorderStroke(1.dp, WarmAmberBorder),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    containerColor = PureCardSurface,
+                                                    contentColor = CalmBlueDeep
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("read_speak_open_tts_settings_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Settings,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = readSpeakStrings.openTtsSettingsButton,
+                                                    style = MaterialTheme.typography.labelLarge
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -394,11 +433,38 @@ fun ReadSpeakScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = readSpeakStrings.textFieldLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = DeepInkPrimary
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = if (needsTranslation) {
+                                            readSpeakStrings.originalTextLabel
+                                        } else {
+                                            readSpeakStrings.textFieldLabel
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = DeepInkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    uiState.detectedSourceLanguage?.let { srcLang ->
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = SoftBlueContainer
+                                        ) {
+                                            Text(
+                                                text = srcLang.englishName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = CalmBlueDeep,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = "${uiState.text.length}",
                                     style = MaterialTheme.typography.labelMedium,
@@ -574,6 +640,18 @@ fun ReadSpeakScreen(
                     }
                 }
 
+                // 3b. Translation Preview & Spoken Output Card (shown whenever target != source or translating)
+                if (needsTranslation || uiState.isTranslating || !uiState.translatedText.isNullOrBlank()) {
+                    item {
+                        TranslationOutputCard(
+                            readSpeakStrings = readSpeakStrings,
+                            uiState = uiState,
+                            activeLanguage = activeLanguage,
+                            onTranslatePreview = onTranslatePreview
+                        )
+                    }
+                }
+
                 // 4. Native Text-to-Speech Controls Card (Read Aloud, Pause, Resume, Repeat, Stop)
                 item {
                     Surface(
@@ -587,9 +665,10 @@ fun ReadSpeakScreen(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            // Primary Hero CTA: Read Aloud
+                            // Primary Hero CTA: Read Aloud (Translates first when source != target)
                             Button(
                                 onClick = onReadAloud,
+                                enabled = !uiState.isTranslating,
                                 shape = RoundedCornerShape(20.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = CalmBluePrimary,
@@ -600,16 +679,33 @@ fun ReadSpeakScreen(
                                     .heightIn(min = 58.dp)
                                     .testTag("read_speak_read_aloud_button")
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = readSpeakStrings.readAloudButton,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
+                                if (uiState.isTranslating) {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.5.dp,
+                                        color = PureCardSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = if (uiState.isDownloadingModel) {
+                                            readSpeakStrings.statusDownloadingModel
+                                        } else {
+                                            readSpeakStrings.statusTranslating
+                                        },
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = readSpeakStrings.readAloudButton,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
                             }
 
                             // Row 1: Pause & Resume
@@ -647,7 +743,7 @@ fun ReadSpeakScreen(
                                 PlaybackControlTile(
                                     label = readSpeakStrings.repeatButton,
                                     icon = Icons.Rounded.Replay,
-                                    enabled = uiState.text.isNotBlank(),
+                                    enabled = uiState.text.isNotBlank() && !uiState.isTranslating,
                                     highlighted = false,
                                     onClick = onRepeat,
                                     modifier = Modifier
@@ -657,9 +753,9 @@ fun ReadSpeakScreen(
                                 PlaybackControlTile(
                                     label = readSpeakStrings.stopButton,
                                     icon = Icons.Rounded.Stop,
-                                    enabled = isReadingThis || isPausedThis,
+                                    enabled = isReadingThis || isPausedThis || uiState.isTranslating,
                                     highlighted = false,
-                                    isDestructive = isReadingThis || isPausedThis,
+                                    isDestructive = isReadingThis || isPausedThis || uiState.isTranslating,
                                     onClick = onStop,
                                     modifier = Modifier
                                         .weight(1f)
@@ -801,16 +897,21 @@ private fun ReadingWaveformStageCard(
     supportedTtsLanguages: List<AppLanguage>,
     isReading: Boolean,
     isPaused: Boolean,
+    isTranslating: Boolean,
+    isDownloadingModel: Boolean,
     playbackProgress: Pair<Int, Int>,
     reducedMotion: Boolean,
     onSelectLanguage: (AppLanguage) -> Unit
 ) {
     val statusText = when {
+        isDownloadingModel -> readSpeakStrings.statusDownloadingModel
+        isTranslating -> readSpeakStrings.statusTranslating
         isReading -> readSpeakStrings.statusReading
         isPaused -> readSpeakStrings.statusPaused
         else -> readSpeakStrings.statusReady
     }
     val statusColor = when {
+        isDownloadingModel || isTranslating -> CalmBluePrimary
         isReading -> CalmBluePrimary
         isPaused -> WarmAmber
         else -> DeepInkPrimary
@@ -1130,6 +1231,229 @@ private fun VoiceCommandChipButton(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TranslationOutputCard(
+    readSpeakStrings: ReadSpeakStrings,
+    uiState: ReadSpeakUiState,
+    activeLanguage: AppLanguage,
+    onTranslatePreview: () -> Unit
+) {
+    val sourceLang = uiState.translatedSourceLanguage ?: uiState.detectedSourceLanguage
+    val targetLang = uiState.translatedTargetLanguage ?: activeLanguage
+    val targetDisplay = "${targetLang.nativeName} (${targetLang.englishName})"
+
+    val modelBadgeText = when (uiState.modelAvailability) {
+        TranslationModelAvailability.READY_OFFLINE -> readSpeakStrings.modelReadyOfflineBadge
+        TranslationModelAvailability.NOT_DOWNLOADED -> readSpeakStrings.modelNotDownloadedBadge
+        TranslationModelAvailability.DOWNLOADING -> readSpeakStrings.modelDownloadingBadge
+        TranslationModelAvailability.ONLINE_REQUIRED -> readSpeakStrings.onlineTranslationBadge
+        else -> null
+    }
+    val modelBadgeBg = when (uiState.modelAvailability) {
+        TranslationModelAvailability.READY_OFFLINE -> SageSuccessContainer
+        TranslationModelAvailability.DOWNLOADING -> SoftBlueContainer
+        TranslationModelAvailability.ONLINE_REQUIRED -> SoftBlueContainer
+        else -> WarmAmberContainer
+    }
+    val modelBadgeFg = when (uiState.modelAvailability) {
+        TranslationModelAvailability.READY_OFFLINE -> SageSuccess
+        TranslationModelAvailability.DOWNLOADING -> CalmBluePrimary
+        TranslationModelAvailability.ONLINE_REQUIRED -> CalmBlueDeep
+        else -> WarmAmber
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = SkyBlueCardSurface,
+        border = BorderStroke(1.5.dp, SoftBlueBorder),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("read_speak_translation_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Translate,
+                    contentDescription = null,
+                    tint = CalmBluePrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = readSpeakStrings.translatedOutputTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CalmBlueDeep,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = CalmBluePrimary
+                ) {
+                    Text(
+                        text = String.format(readSpeakStrings.willSpeakInTemplate, targetDisplay),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = PureCardSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                if (sourceLang != null && sourceLang != targetLang) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = PureCardSurface,
+                        border = BorderStroke(1.dp, SoftBlueBorder)
+                    ) {
+                        Text(
+                            text = String.format(
+                                readSpeakStrings.translateDirectionTemplate,
+                                sourceLang.englishName,
+                                targetLang.nativeName
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CalmBlueDeep,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                if (modelBadgeText != null) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = modelBadgeBg
+                    ) {
+                        Text(
+                            text = modelBadgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = modelBadgeFg,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            if (uiState.isTranslating) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = PureCardSurface,
+                    border = BorderStroke(1.dp, SoftBlueBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("read_speak_translation_loading")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.5.dp,
+                            color = CalmBluePrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = uiState.translationProgressMessage
+                                ?: String.format(readSpeakStrings.translatingToTemplate, targetDisplay),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CalmBlueDeep
+                        )
+                    }
+                }
+            } else if (!uiState.translatedText.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = PureCardSurface,
+                    border = BorderStroke(1.dp, SoftBlueBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = uiState.translatedText,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = DeepInkPrimary,
+                            modifier = Modifier.testTag("read_speak_translated_text")
+                        )
+                        val engineNote = when (uiState.translationEngineKind) {
+                            TranslationEngineKind.ON_DEVICE_MLKIT -> readSpeakStrings.translationReadyNoteOffline
+                            TranslationEngineKind.ONLINE_MYMEMORY -> readSpeakStrings.translationReadyNoteOnline
+                            TranslationEngineKind.NO_TRANSLATION_NEEDED -> null
+                        }
+                        if (engineNote != null) {
+                            Text(
+                                text = engineNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onTranslatePreview,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, SoftBlueBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = PureCardSurface,
+                        contentColor = CalmBlueDeep
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("read_speak_translate_preview_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Translate,
+                        contentDescription = null,
+                        tint = CalmBluePrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = readSpeakStrings.translateNowButton,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun openAndroidTtsSettings(context: Context) {
+    runCatching {
+        val ttsIntent = Intent("com.android.settings.TTS_SETTINGS").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(ttsIntent)
+    }.onFailure {
+        runCatching {
+            val fallback = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
         }
     }
 }

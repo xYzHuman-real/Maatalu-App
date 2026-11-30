@@ -220,7 +220,8 @@ class VoiceController(private val context: Context) {
                 return@runCatching baseLocale
             }
             val matchingVoice = engine.voices?.firstOrNull { voice ->
-                voice.locale?.language.equals(language.code, ignoreCase = true)
+                voice.locale?.language.equals(language.code, ignoreCase = true) &&
+                    voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
             }
             matchingVoice?.locale
         }.getOrNull()
@@ -229,7 +230,10 @@ class VoiceController(private val context: Context) {
     private fun applyCompatibleVoice(engine: TextToSpeech, language: AppLanguage, locale: Locale) {
         runCatching {
             val preferredVoice = engine.voices
-                ?.filter { it.locale?.language.equals(language.code, ignoreCase = true) }
+                ?.filter { voice ->
+                    voice.locale?.language.equals(language.code, ignoreCase = true) &&
+                        voice.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+                }
                 ?.sortedWith(
                     compareBy<android.speech.tts.Voice>(
                         { it.isNetworkConnectionRequired },

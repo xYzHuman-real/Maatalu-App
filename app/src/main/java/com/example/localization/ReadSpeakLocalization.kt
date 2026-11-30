@@ -47,7 +47,30 @@ data class ReadSpeakStrings(
     val cmdResume: String,
     val cmdRepeat: String,
     val cmdStopReading: String,
-    val cmdClearText: String
+    val cmdClearText: String,
+    // Translation & spoken-output clarity strings
+    val originalTextLabel: String,
+    val translatedOutputTitle: String,
+    val willSpeakInTemplate: String, // %1$s = target language
+    val translateDirectionTemplate: String, // %1$s = source, %2$s = target
+    val statusTranslating: String,
+    val statusDownloadingModel: String,
+    val translateNowButton: String,
+    val openTtsSettingsButton: String,
+    val modelReadyOfflineBadge: String,
+    val modelNotDownloadedBadge: String,
+    val modelDownloadingBadge: String,
+    val onlineTranslationBadge: String,
+    val translatingToTemplate: String, // %1$s = target language
+    val downloadingModelTemplate: String, // %1$s = language name(s)
+    val translatingPartTemplate: String, // %1$d, %2$d
+    val translationReadyNoteOffline: String,
+    val translationReadyNoteOnline: String,
+    val offlineModelRequiredTemplate: String, // %1$s = language name(s)
+    val offlineOnlineOnlyLanguageTemplate: String, // %1$s = language name (e.g. Malayalam)
+    val modelDownloadFailedTemplate: String, // %1$s = language name(s)
+    val translationFailedTemplate: String, // %1$s = target language
+    val unsupportedLanguageError: String
 )
 
 object ReadSpeakLocalization {
@@ -106,7 +129,29 @@ object ReadSpeakLocalization {
         cmdResume = "Resume",
         cmdRepeat = "Repeat",
         cmdStopReading = "Stop reading",
-        cmdClearText = "Clear text"
+        cmdClearText = "Clear text",
+        originalTextLabel = "Original text",
+        translatedOutputTitle = "Translated text to be spoken",
+        willSpeakInTemplate = "Will speak in %1\$s",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "Translating…",
+        statusDownloadingModel = "Downloading language pack…",
+        translateNowButton = "Translate Preview",
+        openTtsSettingsButton = "Open TTS Voice Settings",
+        modelReadyOfflineBadge = "On-device pack ready (offline)",
+        modelNotDownloadedBadge = "On-device pack (~30 MB download)",
+        modelDownloadingBadge = "Downloading pack…",
+        onlineTranslationBadge = "Internet required (Malayalam MT)",
+        translatingToTemplate = "Translating to %1\$s…",
+        downloadingModelTemplate = "Downloading %1\$s translation pack (one-time, ~30 MB)…",
+        translatingPartTemplate = "Translating part %1\$d of %2\$d…",
+        translationReadyNoteOffline = "Translated on-device with ML Kit (no AI).",
+        translationReadyNoteOnline = "Translated via online MyMemory MT (ML Kit has no offline Malayalam pack).",
+        offlineModelRequiredTemplate = "The %1\$s offline translation pack is not downloaded yet. Connect to the internet once to download it (~30 MB). Maatalu will not speak the original text in the wrong language.",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s translation requires an active internet connection (on-device ML Kit does not include a Malayalam pack). Connect to the internet and try again.",
+        modelDownloadFailedTemplate = "Could not download the %1\$s translation pack. Check your internet connection and try again.",
+        translationFailedTemplate = "Could not translate into %1\$s right now. Maatalu will not read the original text in the wrong language. Please try again.",
+        unsupportedLanguageError = "This text uses a script Maatalu cannot translate yet. Enter text in English, Telugu, Hindi, Tamil, Kannada, or Malayalam."
     )
 
     private val telugu = english.copy(
@@ -154,7 +199,29 @@ object ReadSpeakLocalization {
         cmdResume = "కొనసాగించు",
         cmdRepeat = "మళ్లీ చదువు",
         cmdStopReading = "చదవడం ఆపు",
-        cmdClearText = "టెక్స్ట్ తొలగించు"
+        cmdClearText = "టెక్స్ట్ తొలగించు",
+        originalTextLabel = "అసలు టెక్స్ట్",
+        translatedOutputTitle = "చదవబోయే అనువాద టెక్స్ట్",
+        willSpeakInTemplate = "%1\$sలో చదువుతుంది",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "అనువదిస్తోంది…",
+        statusDownloadingModel = "భాష ప్యాక్ డౌన్‌లోడ్ అవుతోంది…",
+        translateNowButton = "అనువాదం చూడండి",
+        openTtsSettingsButton = "TTS వాయిస్ సెట్టింగ్స్ తెరవండి",
+        modelReadyOfflineBadge = "ఆఫ్‌లైన్ ప్యాక్ సిద్ధం",
+        modelNotDownloadedBadge = "ప్యాక్ డౌన్‌లోడ్ అవసరం (~30 MB)",
+        modelDownloadingBadge = "డౌన్‌లోడ్ అవుతోంది…",
+        onlineTranslationBadge = "ఇంటర్నెట్ అవసరం (మలయాళం MT)",
+        translatingToTemplate = "%1\$sలోకి అనువదిస్తోంది…",
+        downloadingModelTemplate = "%1\$s అనువాద ప్యాక్ డౌన్‌లోడ్ అవుతోంది (~30 MB)…",
+        translatingPartTemplate = "భాగం %1\$d / %2\$d అనువదిస్తోంది…",
+        translationReadyNoteOffline = "ML Kit తో ఫోన్‌లోనే అనువదించబడింది (AI లేదు).",
+        translationReadyNoteOnline = "ఆన్‌లైన్ MyMemory ద్వారా అనువదించబడింది.",
+        offlineModelRequiredTemplate = "%1\$s ఆఫ్‌లైన్ అనువాద ప్యాక్ ఇంకా డౌన్‌లోడ్ కాలేదు. ఒక్కసారి ఇంటర్నెట్ కనెక్ట్ చేసి డౌన్‌లోడ్ చేయండి (~30 MB). మాటలు తప్పు భాషలో అసలు టెక్స్ట్ చదవదు.",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s అనువాదానికి ఇంటర్నెట్ కనెక్షన్ అవసరం. ఇంటర్నెట్ కనెక్ట్ చేసి మళ్లీ ప్రయత్నించండి.",
+        modelDownloadFailedTemplate = "%1\$s అనువాద ప్యాక్ డౌన్‌లోడ్ కాలేదు. ఇంటర్నెట్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
+        translationFailedTemplate = "%1\$sలోకి అనువాదం విఫలమైంది. మాటలు అసలు టెక్స్ట్‌ను తప్పు భాషలో చదవదు. దయచేసి మళ్లీ ప్రయత్నించండి.",
+        unsupportedLanguageError = "ఈ టెక్స్ట్ లిపికి అనువాదం అందుబాటులో లేదు. ఇంగ్లీష్, తెలుగు, హిందీ, తమిళం, కన్నడ లేదా మలయాళంలో నమోదు చేయండి."
     )
 
     private val hindi = english.copy(
@@ -202,7 +269,29 @@ object ReadSpeakLocalization {
         cmdResume = "जारी रखो",
         cmdRepeat = "फिर से पढ़ो",
         cmdStopReading = "पढ़ना बंद करो",
-        cmdClearText = "टेक्स्ट मिटाओ"
+        cmdClearText = "टेक्स्ट मिटाओ",
+        originalTextLabel = "मूल टेक्स्ट",
+        translatedOutputTitle = "बोला जाने वाला अनुवादित टेक्स्ट",
+        willSpeakInTemplate = "%1\$s में पढ़ा जाएगा",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "अनुवाद हो रहा है…",
+        statusDownloadingModel = "भाषा पैक डाउनलोड हो रहा है…",
+        translateNowButton = "अनुवाद देखें",
+        openTtsSettingsButton = "TTS आवाज़ सेटिंग्स खोलें",
+        modelReadyOfflineBadge = "ऑफ़लाइन पैक तैयार",
+        modelNotDownloadedBadge = "पैक डाउनलोड आवश्यक (~30 MB)",
+        modelDownloadingBadge = "डाउनलोड हो रहा है…",
+        onlineTranslationBadge = "इंटरनेट आवश्यक (मलयालम MT)",
+        translatingToTemplate = "%1\$s में अनुवाद हो रहा है…",
+        downloadingModelTemplate = "%1\$s अनुवाद पैक डाउनलोड हो रहा है (~30 MB)…",
+        translatingPartTemplate = "भाग %1\$d / %2\$d का अनुवाद हो रहा है…",
+        translationReadyNoteOffline = "ML Kit द्वारा फ़ोन पर अनुवादित (बिना AI)।",
+        translationReadyNoteOnline = "ऑनलाइन MyMemory द्वारा अनुवादित।",
+        offlineModelRequiredTemplate = "%1\$s का ऑफ़लाइन अनुवाद पैक अभी डाउनलोड नहीं हुआ है। इसे एक बार डाउनलोड करने के लिए इंटरनेट से जुड़ें (~30 MB)। माटालु गलत भाषा में मूल टेक्स्ट नहीं पढ़ेगा।",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s अनुवाद के लिए इंटरनेट कनेक्शन आवश्यक है। इंटरनेट से जुड़कर फिर प्रयास करें।",
+        modelDownloadFailedTemplate = "%1\$s अनुवाद पैक डाउनलोड नहीं हो सका। इंटरनेट जांचें और फिर कोशिश करें।",
+        translationFailedTemplate = "%1\$s में अनुवाद नहीं हो सका। माटालु गलत भाषा में मूल टेक्स्ट नहीं पढ़ेगा। कृपया फिर प्रयास करें।",
+        unsupportedLanguageError = "इस टेक्स्ट की लिपि समर्थित नहीं है। अंग्रेज़ी, तेलुगु, हिंदी, तमिल, कन्नड़ या मलयालम में टेक्स्ट दर्ज करें।"
     )
 
     private val tamil = english.copy(
@@ -246,7 +335,29 @@ object ReadSpeakLocalization {
         cmdResume = "தொடர்",
         cmdRepeat = "மீண்டும் படி",
         cmdStopReading = "வாசிப்பதை நிறுத்து",
-        cmdClearText = "உரையை அழி"
+        cmdClearText = "உரையை அழி",
+        originalTextLabel = "அசல் உரை",
+        translatedOutputTitle = "வாசிக்கப்படும் மொழிபெயர்ப்பு",
+        willSpeakInTemplate = "%1\$s மொழியில் வாசிக்கப்படும்",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "மொழிபெயர்க்கிறது…",
+        statusDownloadingModel = "மொழி தொகுப்பு பதிவிறக்கப்படுகிறது…",
+        translateNowButton = "மொழிபெயர்ப்பு பார்",
+        openTtsSettingsButton = "TTS குரல் அமைப்புகள்",
+        modelReadyOfflineBadge = "ஆஃப்லைன் தொகுப்பு தயார்",
+        modelNotDownloadedBadge = "பதிவிறக்கம் தேவை (~30 MB)",
+        modelDownloadingBadge = "பதிவிறக்கப்படுகிறது…",
+        onlineTranslationBadge = "இணையம் தேவை (மலையாளம் MT)",
+        translatingToTemplate = "%1\$s மொழிக்கு மொழிபெயர்க்கிறது…",
+        downloadingModelTemplate = "%1\$s மொழிபெயர்ப்பு தொகுப்பு பதிவிறக்கப்படுகிறது (~30 MB)…",
+        translatingPartTemplate = "பகுதி %1\$d / %2\$d மொழிபெயர்க்கிறது…",
+        translationReadyNoteOffline = "சாதனத்தில் ML Kit மூலம் மொழிபெயர்க்கப்பட்டது (AI இல்லை).",
+        translationReadyNoteOnline = "ஆன்லைன் MyMemory மூலம் மொழிபெயர்க்கப்பட்டது.",
+        offlineModelRequiredTemplate = "%1\$s ஆஃப்லைன் மொழிபெயர்ப்பு தொகுப்பு இன்னும் பதிவிறக்கப்படவில்லை. ஒருமுறை இணையத்தில் இணைத்து பதிவிறக்கவும் (~30 MB).",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s மொழிபெயர்ப்புக்கு இணைய இணைப்பு தேவை. இணையத்தில் இணைத்து மீண்டும் முயற்சிக்கவும்.",
+        modelDownloadFailedTemplate = "%1\$s மொழிபெயர்ப்பு தொகுப்பை பதிவிறக்க முடியவில்லை. இணையத்தை சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+        translationFailedTemplate = "%1\$s மொழிக்கு மொழிபெயர்க்க முடியவில்லை. தவறான மொழியில் அசல் உரை வாசிக்கப்படாது.",
+        unsupportedLanguageError = "இந்த உரை எழுத்துமுறை ஆதரிக்கப்படவில்லை. ஆங்கிலம், தெலுங்கு, இந்தி, தமிழ், கன்னடம் அல்லது மலையாளத்தில் உள்ளிடவும்."
     )
 
     private val kannada = english.copy(
@@ -290,7 +401,29 @@ object ReadSpeakLocalization {
         cmdResume = "ಮುಂದುವರಿಸು",
         cmdRepeat = "ಮತ್ತೆ ಓದು",
         cmdStopReading = "ಓದುವುದನ್ನು ನಿಲ್ಲಿಸು",
-        cmdClearText = "ಪಠ್ಯ ಅಳಿಸು"
+        cmdClearText = "ಪಠ್ಯ ಅಳಿಸು",
+        originalTextLabel = "ಮೂಲ ಪಠ್ಯ",
+        translatedOutputTitle = "ಓದಲಿರುವ ಅನುವಾದಿತ ಪಠ್ಯ",
+        willSpeakInTemplate = "%1\$s ಭಾಷೆಯಲ್ಲಿ ಓದಲಾಗುತ್ತದೆ",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ…",
+        statusDownloadingModel = "ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+        translateNowButton = "ಅನುವಾದ ನೋಡಿ",
+        openTtsSettingsButton = "TTS ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
+        modelReadyOfflineBadge = "ಆಫ್‌ಲೈನ್ ಪ್ಯಾಕ್ ಸಿದ್ಧ",
+        modelNotDownloadedBadge = "ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಅಗತ್ಯ (~30 MB)",
+        modelDownloadingBadge = "ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+        onlineTranslationBadge = "ಇಂಟರ್ನೆಟ್ ಅಗತ್ಯ (ಮಲಯಾಳಂ MT)",
+        translatingToTemplate = "%1\$s ಗೆ ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ…",
+        downloadingModelTemplate = "%1\$s ಅನುವಾದ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ (~30 MB)…",
+        translatingPartTemplate = "ಭಾಗ %1\$d / %2\$d ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ…",
+        translationReadyNoteOffline = "ಫೋನ್‌ನಲ್ಲಿ ML Kit ಮೂಲಕ ಅನುವಾದಿಸಲಾಗಿದೆ (AI ಇಲ್ಲ).",
+        translationReadyNoteOnline = "ಆನ್‌ಲೈನ್ MyMemory ಮೂಲಕ ಅನುವಾದಿಸಲಾಗಿದೆ.",
+        offlineModelRequiredTemplate = "%1\$s ಆಫ್‌ಲೈನ್ ಅನುವಾದ ಪ್ಯಾಕ್ ಇನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಆಗಿಲ್ಲ. ಒಮ್ಮೆ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕಿಸಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (~30 MB).",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s ಅನುವಾದಕ್ಕೆ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಅಗತ್ಯವಿದೆ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        modelDownloadFailedTemplate = "%1\$s ಅನುವಾದ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+        translationFailedTemplate = "%1\$s ಗೆ ಅನುವಾದಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮಾತಲು ತಪ್ಪು ಭಾಷೆಯಲ್ಲಿ ಮೂಲ ಪಠ್ಯವನ್ನು ಓದುವುದಿಲ್ಲ.",
+        unsupportedLanguageError = "ಈ ಪಠ್ಯದ ಲಿಪಿಗೆ ಅನುವಾದ ಲಭ್ಯವಿಲ್ಲ. ಇಂಗ್ಲಿಷ್, ತೆಲುಗು, ಹಿಂದಿ, ತಮಿಳು, ಕನ್ನಡ ಅಥವಾ ಮಲಯಾಳಂನಲ್ಲಿ ನಮೂದಿಸಿ."
     )
 
     private val malayalam = english.copy(
@@ -334,6 +467,28 @@ object ReadSpeakLocalization {
         cmdResume = "തുടരൂ",
         cmdRepeat = "വീണ്ടും വായിക്കൂ",
         cmdStopReading = "വായന നിർത്തൂ",
-        cmdClearText = "ടെക്സ്റ്റ് മായ്ക്കൂ"
+        cmdClearText = "ടെക്സ്റ്റ് മായ്ക്കൂ",
+        originalTextLabel = "യഥാർത്ഥ ടെക്സ്റ്റ്",
+        translatedOutputTitle = "വായിക്കാനുള്ള വിവർത്തനം",
+        willSpeakInTemplate = "%1\$s ഭാഷയിൽ വായിക്കും",
+        translateDirectionTemplate = "%1\$s → %2\$s",
+        statusTranslating = "വിവർത്തനം ചെയ്യുന്നു…",
+        statusDownloadingModel = "ഭാഷാ പായ്ക്ക് ഡൗൺലോഡ് ചെയ്യുന്നു…",
+        translateNowButton = "വിവർത്തനം കാണൂ",
+        openTtsSettingsButton = "TTS ശബ്ദ ക്രമീകരണങ്ങൾ",
+        modelReadyOfflineBadge = "ഓഫ്‌ലൈൻ പായ്ക്ക് തയ്യാർ",
+        modelNotDownloadedBadge = "പായ്ക്ക് ഡൗൺലോഡ് വേണം (~30 MB)",
+        modelDownloadingBadge = "ഡൗൺലോഡ് ചെയ്യുന്നു…",
+        onlineTranslationBadge = "ഇന്റർനെറ്റ് വേണം (മലയാളം MT)",
+        translatingToTemplate = "%1\$s ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യുന്നു…",
+        downloadingModelTemplate = "%1\$s വിവർത്തന പായ്ക്ക് ഡൗൺലോഡ് ചെയ്യുന്നു (~30 MB)…",
+        translatingPartTemplate = "ഭാഗം %1\$d / %2\$d വിവർത്തനം ചെയ്യുന്നു…",
+        translationReadyNoteOffline = "ML Kit വഴി ഫോണിൽ വിവർത്തനം ചെയ്തു (AI ഇല്ല).",
+        translationReadyNoteOnline = "ഓൺലൈൻ MyMemory വഴി വിവർത്തനം ചെയ്തു.",
+        offlineModelRequiredTemplate = "%1\$s ഓഫ്‌ലൈൻ വിവർത്തന പായ്ക്ക് ഇതുവരെ ഡൗൺലോഡ് ചെയ്തിട്ടില്ല. ഒരിക്കൽ ഇന്റർനെറ്റ് കണക്റ്റ് ചെയ്ത് ഡൗൺലോഡ് ചെയ്യൂ (~30 MB).",
+        offlineOnlineOnlyLanguageTemplate = "%1\$s വിവർത്തനത്തിന് ഇന്റർനെറ്റ് കണക്ഷൻ ആവശ്യമാണ് (ML Kit-ൽ ഓഫ്‌ലൈൻ മലയാളം പായ്ക്ക് ഇല്ല). ഇന്റർനെറ്റ് കണക്റ്റ് ചെയ്ത് വീണ്ടും ശ്രമിക്കൂ.",
+        modelDownloadFailedTemplate = "%1\$s വിവർത്തന പായ്ക്ക് ഡൗൺലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ.",
+        translationFailedTemplate = "%1\$s ഭാഷയിലേക്ക് വിവർത്തനം ചെയ്യാനായില്ല. തെറ്റായ ഭാഷയിൽ യഥാർത്ഥ ടെക്സ്റ്റ് വായിക്കില്ല.",
+        unsupportedLanguageError = "ഈ ലിപി വിവർത്തനം ചെയ്യാൻ കഴിയില്ല. ഇംഗ്ലീഷ്, തെലുങ്ക്, ഹിന്ദി, തമിഴ്, കന്നഡ അല്ലെങ്കിൽ മലയാളം ടെക്സ്റ്റ് നൽകൂ."
     )
 }

@@ -38,10 +38,14 @@ Maatalu turns everyday communication into a calm, large-print, voice-guided expe
 5. **Voice-First Home Screen & Frosted Glass Navigation**
    - Consistent Blue & White visual design with frosted translucent bottom navigation (**Home**, **Messages**, **Alerts**) and a separate circular **Microphone** button.
    - Multilingual rule-based voice commands (*"Send a message"*, *"Send a message to Lakshmi"*, *"Read my latest message"*, *"Read notifications"*, *"Read and speak"*, *"What does this mean?"*, *"Speak slower"*, *"Repeat that"*, *"Go home"*, *"Go back"*, *"Help me"*) with a **Manual Command & Quick-Button Sheet** fallback whenever speech recognition or microphone access is unavailable.
-6. **Read & Speak (Phase 7 — Native Android TTS & Rule-Based Commands, No AI)**
-   - Dedicated accessible screen to paste, type, or dictate editable text before reading aloud.
-   - Native Android `TextToSpeech` playback controls: **Read Aloud**, **Pause**, **Resume**, **Repeat**, **Stop**, and **Clear Text**, with an animated waveform indicator and long-text chunking (`Part X of Y`).
-   - Honest device language voice checking across all 6 languages: **never silently switches to an unrelated language voice**; displays missing-voice guidance and selectable installed device voice alternatives.
+6. **Read & Speak (Phase 7 — Genuine Non-AI Translation, Native Android TTS & Rule-Based Commands)**
+   - Dedicated accessible screen to paste, type, or dictate editable text before translating and reading aloud.
+   - **Real non-AI translation before speech** whenever the entered text language differs from the selected target language:
+     - **English (`en`), Telugu (`te`), Hindi (`hi`), Tamil (`ta`), and Kannada (`kn`)**: uses **Google ML Kit On-Device Translation** (`com.google.mlkit:translate`), which downloads a one-time ~30 MB language pack on demand and translates completely offline thereafter.
+     - **Malayalam (`ml`)**: Google ML Kit On-Device Translation does not ship a Malayalam model, so Malayalam pairs use the keyless, non-AI **MyMemory Public Translation API** over HTTPS (requires an active internet connection; clearly disclosed in the UI).
+   - Displays **Original Text** and **Translated Text** clearly side-by-side (vertically stacked) with target-language badges, model download/loading states, and cancellation on language switch or screen exit.
+   - Native Android `TextToSpeech` playback controls: **Read Aloud**, **Pause**, **Resume**, **Repeat**, **Stop**, and **Clear Text**, with an animated waveform indicator and ordered long-text chunking (`Part X of Y`).
+   - Strict non-fallback behavior: **never silently speaks the original English text** when translation fails, a model is unavailable offline, or a regional TTS voice is missing; provides a direct **Open TTS Voice Settings** button and selectable installed device voice alternatives.
    - Rule-based voice commands (*"Read this"*, *"Pause"*, *"Resume"*, *"Repeat"*, *"Stop reading"*, *"Clear text"* plus regional equivalents) with visible tap-button fallbacks.
 7. **Simulated Send-Message Workflow & History**
    - Step-by-step contact picker, voice/text compose, simulated offline translation preview, audio review, confirmation dialog, duplicate-send guard, expandable simulated conversations, and persisted Room message history.
@@ -61,6 +65,7 @@ Maatalu turns everyday communication into a calm, large-print, voice-guided expe
 - **UI Framework:** Jetpack Compose + Material Design 3
 - **Navigation:** Navigation Compose (`androidx.navigation:navigation-compose`)
 - **Voice Engine:** Native Android `SpeechRecognizer` & `TextToSpeech` (no AI, no external voice APIs)
+- **Read & Speak Translation Engine:** Google ML Kit On-Device Translation (`com.google.mlkit:translate:17.0.3`) for English/Telugu/Hindi/Tamil/Kannada + keyless MyMemory Public MT API for Malayalam (no AI/LLM, no API keys)
 - **Authentication:** Firebase Authentication + Jetpack Credential Manager (`GetSignInWithGoogleOption`) + offline Demo Mode
 - **Local Persistence:** Jetpack Preferences DataStore + Android Room (SQLite + KSP)
 - **Testing:** JUnit 4 + Robolectric 4.16.1 + Kotlin Coroutines Test
@@ -140,8 +145,8 @@ Maatalu is intentionally transparent about what runs natively versus what is sim
 | **Google Sign-In & Demo Mode** | **Real (Google) + Local Demo Mode** | Real Jetpack Credential Manager + Firebase Auth when configured with matching SHA-1 & Google Play Services; honest fallback to Demo Mode otherwise. |
 | **Permission Inspection & Runtime Prompts** | **Real** | Real `RECORD_AUDIO`, `POST_NOTIFICATIONS` (API 33+), `READ_CONTACTS` prompts, real `NotificationManagerCompat` checks, and Android Settings intents. Never reports ungranted permissions as granted. |
 | **Voice Input (`SpeechRecognizer`)** | **Real (Device-Dependent)** | Native Android `SpeechRecognizer`. On devices/emulators lacking Google Speech Services, shows honest notice and opens manual fallback controls. |
-| **Read & Speak (`TextToSpeech` + Rule-Based Commands)** | **Real (Device-Voice-Dependent)** | Native Android `TextToSpeech` with Read Aloud, Pause, Resume, Repeat, Stop, and long-text chunking. Never silently switches to another language when a regional voice pack is not installed. |
-| **Outgoing Messages & Translation** | **Simulated (Demo)** | `SimulatedMessagingTransport` & `SimulatedTranslationEngine` run offline locally and save to Room history; **do not** send real SMS or WhatsApp messages. |
+| **Read & Speak (`ML Kit` + `MyMemory` + Native `TextToSpeech`)** | **Real (Model/Network & Device-Voice-Dependent)** | Genuine non-AI translation before speech: **Google ML Kit On-Device Translation** for `en`/`te`/`hi`/`ta`/`kn` (one-time ~30 MB download per language, then offline) and keyless **MyMemory Public MT** for `ml` (requires internet because ML Kit lacks a Malayalam pack). Never silently falls back to speaking English when translation fails or a regional TTS voice is missing. |
+| **Outgoing Messages & Send-Flow Translation** | **Simulated (Demo)** | `SimulatedMessagingTransport` & `SimulatedTranslationEngine` run offline locally and save to Room history; **do not** send real SMS or WhatsApp messages. |
 | **Contacts, Incoming Messages & Notifications** | **Simulated (Demo)** | Uses built-in localized demo datasets (`DemoContactProvider`, `DemoIncomingMessageProvider`, `DemoNotificationProvider`). Does **not** read live device contacts or live third-party app notifications. |
 | **AI / Cloud LLMs / Cloud Voice Synthesis** | **Unsupported (Not Used)** | Intentionally excluded by Stage 2 specification. |
 
@@ -149,8 +154,11 @@ Maatalu is intentionally transparent about what runs natively versus what is sim
 
 ## Known Limitations & Physical Device Notes (Realme / Android)
 
-- **Regional TTS Voices:** Hearing Telugu, Hindi, Tamil, Kannada, or Malayalam aloud depends on having the corresponding voice pack installed in **Android Settings → Accessibility / System → Text-to-Speech output → Speech Recognition & Synthesis from Google**. Maatalu detects missing voices honestly and refreshes automatically when you return from Settings.
-- **OEM Battery & Background Restrictions (e.g., Realme UI / ColorOS):** Speech recognition and Google Play Services Credential Manager require an active Google account and unblocked Google Speech Services on physical devices.
+- **Read & Speak Translation Model Downloads & Malayalam Online Requirement:**
+  - First-time translation for **Telugu, Hindi, Tamil, or Kannada** via ML Kit requires an internet connection once to download the ~30 MB on-device translation pack; afterward, translation runs offline on-device.
+  - **Malayalam** is not included in Google ML Kit's on-device translation models, so Read & Speak translates Malayalam pairs via the free, keyless MyMemory public translation API (requires internet; subject to MyMemory's public daily quota).
+- **Regional TTS Voices:** Hearing Telugu, Hindi, Tamil, Kannada, or Malayalam aloud depends on having the corresponding voice pack installed in **Android Settings → Accessibility / System → Text-to-Speech output → Speech Recognition & Synthesis from Google**. Maatalu filters out uninstalled voices (`KEY_FEATURE_NOT_INSTALLED`), detects missing voices honestly, provides a direct button to open Android TTS Settings, and refreshes automatically when you return.
+- **OEM Battery & Background Restrictions (e.g., Realme UI / ColorOS):** Speech recognition, ML Kit model downloads via Google Play Services, and Google Sign-In Credential Manager require Google Play Services and unrestricted network access on physical devices.
 - **No Live Messaging or Live Notification Listener Service:** Outgoing messages, incoming inbox samples, contacts, and notifications remain in clearly labeled local simulation mode in Stage 2.
 
 ---

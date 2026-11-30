@@ -36,8 +36,19 @@ import com.example.localization.ReadSpeakCommandParser
 import com.example.localization.ReadSpeakLocalization
 import com.example.localization.ReadSpeakStrings
 import com.example.localization.VoiceCommandParser
+import com.example.translation.DetectedSourceLanguage
+import com.example.translation.HybridReadSpeakTranslator
+import com.example.translation.ReadSpeakTranslationProgress
+import com.example.translation.ReadSpeakTranslationResult
+import com.example.translation.ReadSpeakTranslator
+import com.example.translation.ScriptLanguageDetector
+import com.example.translation.TranslationEngineKind
+import com.example.translation.TranslationModelAvailability
+import com.example.voice.ReadSpeakSpeechBridge
 import com.example.voice.SpeakStrictResult
 import com.example.voice.VoiceController
+import com.example.voice.VoiceControllerReadSpeakBridge
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +99,17 @@ data class HomeVoiceFeedback(
 data class ReadSpeakUiState(
     val text: String = "",
     val overrideLanguage: AppLanguage? = null,
+    val detectedSourceLanguage: AppLanguage? = null,
+    val isUnsupportedSourceScript: Boolean = false,
+    val translatedText: String? = null,
+    val translatedForSourceText: String? = null,
+    val translatedSourceLanguage: AppLanguage? = null,
+    val translatedTargetLanguage: AppLanguage? = null,
+    val translationEngineKind: TranslationEngineKind = TranslationEngineKind.NO_TRANSLATION_NEEDED,
+    val modelAvailability: TranslationModelAvailability = TranslationModelAvailability.NOT_NEEDED,
+    val isTranslating: Boolean = false,
+    val isDownloadingModel: Boolean = false,
+    val translationProgressMessage: String? = null,
     val statusMessage: String? = null,
     val isError: Boolean = false,
     val missingVoiceLanguage: AppLanguage? = null,
@@ -107,7 +129,19 @@ sealed interface NavigationEvent {
     data object GoBack : NavigationEvent
 }
 
-class MaataluViewModel(application: Application) : AndroidViewModel(application) {
+class MaataluViewModel internal constructor(
+    application: Application,
+    private val readSpeakTranslator: ReadSpeakTranslator,
+    val voiceController: VoiceController,
+    readSpeakSpeechBridgeOverride: ReadSpeakSpeechBridge?
+) : AndroidViewModel(application) {
+
+    constructor(application: Application) : this(
+        application = application,
+        readSpeakTranslator = HybridReadSpeakTranslator(application.applicationContext),
+        voiceController = VoiceController(application),
+        readSpeakSpeechBridgeOverride = null
+    )
 
     private val preferencesRepository = PreferencesRepository(application)
     private val historyRepository = MessageHistoryRepository(
@@ -121,7 +155,8 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
     private val translationEngine: TranslationEngine = SimulatedTranslationEngine()
     private val messagingTransport: MessagingTransport = SimulatedMessagingTransport()
 
-    val voiceController = VoiceController(application)
+    private val readSpeakSpeechBridge: ReadSpeakSpeechBridge =
+        readSpeakSpeechBridgeOverride ?: VoiceControllerReadSpeakBridge(voiceController)
 
     private val _preferencesLoaded = MutableStateFlow(false)
     val preferencesLoaded: StateFlow<Boolean> = _preferencesLoaded.asStateFlow()
@@ -217,6 +252,11 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
     private var lastSendConfirmTimeMillis: Long = 0L
     private var lastReadSpeakActionTimeMillis: Long = 0L
     private var translateJob: Job? = null
+    private var readSpeakTranslateJob: Job? = null
+    private var readSpeakModelCheckJob: Job? = null
+    private var readSpeakTranslationRequestId: Long = 0L
+    private var inFlightReadSpeakKey: Pair<String, AppLanguage>? = null
+    private var pendingSpeakAfterTranslation: Boolean = false
 
     fun currentStrings(): LocalizedStrings = AppLocalization.stringsFor(preferences.value.nativeLanguage)
 
@@ -957,24 +997,114 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // --- Phase 7: Read & Speak (No AI, Native Device TTS & Rule-Based Commands) ---
+    // --- Phase 7: Read & Speak (Genuine Non-AI Translation + Native Device TTS & Rule-Based Commands) ---
 
     fun effectiveReadSpeakLanguage(): AppLanguage =
         _readSpeakUiState.value.overrideLanguage ?: preferences.value.nativeLanguage
 
     fun refreshReadSpeakVoices() {
-        voiceController.refreshSupportedTtsLanguages()
+        readSpeakSpeechBridge.refreshSupportedTtsLanguages()
+        refreshReadSpeakTranslationStatus()
+    }
+
+    private fun cancelReadSpeakTranslation(resetBusyState: Boolean = true) {
+        readSpeakTranslationRequestId += 1L
+        readSpeakTranslateJob?.cancel()
+        readSpeakTranslateJob = null
+        inFlightReadSpeakKey = null
+        pendingSpeakAfterTranslation = false
+        if (resetBusyState) {
+            _readSpeakUiState.update { current ->
+                current.copy(
+                    isTranslating = false,
+                    isDownloadingModel = false,
+                    translationProgressMessage = null
+                )
+            }
+        }
+    }
+
+    private fun formatLanguageDisplayName(language: AppLanguage): String =
+        "${language.nativeName} (${language.englishName})"
+
+    private fun formatLanguageList(languages: List<AppLanguage>): String =
+        languages.distinct().joinToString(", ") { formatLanguageDisplayName(it) }
+
+    private fun refreshReadSpeakTranslationStatus() {
+        val trimmed = _readSpeakUiState.value.text.trim()
+        val targetLang = effectiveReadSpeakLanguage()
+        val detected = ScriptLanguageDetector.detect(trimmed)
+        val detectedLang = (detected as? DetectedSourceLanguage.Known)?.language
+        val unsupported = detected is DetectedSourceLanguage.UnsupportedScript
+
+        val engineKind = when {
+            unsupported -> TranslationEngineKind.NO_TRANSLATION_NEEDED
+            else -> readSpeakTranslator.engineKindFor(detectedLang, targetLang)
+        }
+        val immediateAvailability = when {
+            unsupported -> TranslationModelAvailability.UNSUPPORTED
+            detectedLang == null || detectedLang == targetLang -> TranslationModelAvailability.NOT_NEEDED
+            engineKind == TranslationEngineKind.ONLINE_MYMEMORY -> TranslationModelAvailability.ONLINE_REQUIRED
+            else -> _readSpeakUiState.value.modelAvailability
+        }
+
+        _readSpeakUiState.update { current ->
+            current.copy(
+                detectedSourceLanguage = detectedLang,
+                isUnsupportedSourceScript = unsupported,
+                translationEngineKind = engineKind,
+                modelAvailability = immediateAvailability
+            )
+        }
+
+        readSpeakModelCheckJob?.cancel()
+        if (!unsupported && detectedLang != null && detectedLang != targetLang) {
+            readSpeakModelCheckJob = viewModelScope.launch {
+                val availability = runCatching {
+                    readSpeakTranslator.checkAvailability(detectedLang, targetLang)
+                }.getOrDefault(TranslationModelAvailability.NOT_DOWNLOADED)
+                if (_readSpeakUiState.value.text.trim() == trimmed &&
+                    effectiveReadSpeakLanguage() == targetLang &&
+                    !_readSpeakUiState.value.isDownloadingModel
+                ) {
+                    _readSpeakUiState.update { it.copy(modelAvailability = availability) }
+                }
+            }
+        }
     }
 
     fun updateReadSpeakText(text: String) {
+        val newTrimmed = text.trim()
+        val previous = _readSpeakUiState.value
+        val textChanged = newTrimmed != previous.text.trim()
+        if (textChanged && readSpeakTranslateJob?.isActive == true) {
+            cancelReadSpeakTranslation(resetBusyState = true)
+        }
+        if (textChanged && readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG) {
+            readSpeakSpeechBridge.stopSpeaking()
+        }
+
+        val detected = ScriptLanguageDetector.detect(newTrimmed)
+        val detectedLang = (detected as? DetectedSourceLanguage.Known)?.language
+        val unsupported = detected is DetectedSourceLanguage.UnsupportedScript
+        val keepTranslation = !textChanged && previous.translatedForSourceText == newTrimmed
+
         _readSpeakUiState.update { current ->
             current.copy(
                 text = text,
+                detectedSourceLanguage = detectedLang,
+                isUnsupportedSourceScript = unsupported,
+                translatedText = if (keepTranslation) current.translatedText else null,
+                translatedForSourceText = if (keepTranslation) current.translatedForSourceText else null,
+                translatedSourceLanguage = if (keepTranslation) current.translatedSourceLanguage else null,
+                translatedTargetLanguage = if (keepTranslation) current.translatedTargetLanguage else null,
                 statusMessage = if (current.isError && text.isNotBlank()) null else current.statusMessage,
                 isError = if (text.isNotBlank()) false else current.isError,
+                missingVoiceLanguage = if (textChanged) null else current.missingVoiceLanguage,
                 commandFeedback = null
             )
         }
+        refreshReadSpeakTranslationStatus()
     }
 
     fun pasteReadSpeakText(clipboardText: String?) {
@@ -991,24 +1121,53 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
             }
             return
         }
+        cancelReadSpeakTranslation(resetBusyState = true)
+        if (readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG) {
+            readSpeakSpeechBridge.stopSpeaking()
+        }
+        val currentText = _readSpeakUiState.value.text
+        val updated = if (currentText.isBlank()) pasted else "${currentText.trimEnd()}\n$pasted"
+        val detected = ScriptLanguageDetector.detect(updated)
+        val detectedLang = (detected as? DetectedSourceLanguage.Known)?.language
+        val unsupported = detected is DetectedSourceLanguage.UnsupportedScript
+
         _readSpeakUiState.update { current ->
-            val updated = if (current.text.isBlank()) pasted else "${current.text.trimEnd()}\n$pasted"
             current.copy(
                 text = updated,
+                detectedSourceLanguage = detectedLang,
+                isUnsupportedSourceScript = unsupported,
+                translatedText = null,
+                translatedForSourceText = null,
+                translatedSourceLanguage = null,
+                translatedTargetLanguage = null,
                 statusMessage = null,
                 isError = false,
                 missingVoiceLanguage = null,
                 commandFeedback = null
             )
         }
+        refreshReadSpeakTranslationStatus()
     }
 
     fun clearReadSpeakText() {
-        voiceController.stopSpeaking()
-        voiceController.stopListening()
+        cancelReadSpeakTranslation(resetBusyState = true)
+        readSpeakModelCheckJob?.cancel()
+        readSpeakSpeechBridge.stopSpeaking()
+        readSpeakSpeechBridge.stopListening()
         _readSpeakUiState.update { current ->
             current.copy(
                 text = "",
+                detectedSourceLanguage = null,
+                isUnsupportedSourceScript = false,
+                translatedText = null,
+                translatedForSourceText = null,
+                translatedSourceLanguage = null,
+                translatedTargetLanguage = null,
+                translationEngineKind = TranslationEngineKind.NO_TRANSLATION_NEEDED,
+                modelAvailability = TranslationModelAvailability.NOT_NEEDED,
+                isTranslating = false,
+                isDownloadingModel = false,
+                translationProgressMessage = null,
                 statusMessage = null,
                 isError = false,
                 missingVoiceLanguage = null,
@@ -1019,32 +1178,50 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun selectReadSpeakLanguage(language: AppLanguage) {
-        if (voiceController.activeSpeakingTag.value == READ_SPEAK_TAG) {
-            voiceController.stopSpeaking()
+        if (readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG) {
+            readSpeakSpeechBridge.stopSpeaking()
         }
-        val supported = voiceController.refreshSupportedTtsLanguages()
+        cancelReadSpeakTranslation(resetBusyState = true)
+        val supported = readSpeakSpeechBridge.refreshSupportedTtsLanguages()
         val isSupported = supported.contains(language)
         _readSpeakUiState.update { current ->
             current.copy(
                 overrideLanguage = language,
-                statusMessage = if (isSupported) null else current.statusMessage,
-                isError = if (isSupported) false else current.isError,
-                missingVoiceLanguage = if (isSupported) null else current.missingVoiceLanguage,
+                translatedText = null,
+                translatedForSourceText = null,
+                translatedSourceLanguage = null,
+                translatedTargetLanguage = null,
+                statusMessage = null,
+                isError = false,
+                missingVoiceLanguage = null,
                 availableAlternatives = if (isSupported) emptyList() else supported,
                 commandFeedback = null
             )
         }
+        refreshReadSpeakTranslationStatus()
+    }
+
+    fun translateReadSpeakPreview() {
+        runReadSpeakTranslationPipeline(speakAfter = false, allowRapidRepeat = true)
     }
 
     fun readSpeakAloud(allowRapidRepeat: Boolean = false) {
+        runReadSpeakTranslationPipeline(speakAfter = true, allowRapidRepeat = allowRapidRepeat)
+    }
+
+    private fun runReadSpeakTranslationPipeline(
+        speakAfter: Boolean,
+        allowRapidRepeat: Boolean
+    ) {
         val now = System.currentTimeMillis()
         if (!allowRapidRepeat && now - lastReadSpeakActionTimeMillis < 300L) return
         lastReadSpeakActionTimeMillis = now
 
         val rs = currentReadSpeakStrings()
-        val text = _readSpeakUiState.value.text.trim()
-        if (text.isEmpty()) {
-            voiceController.stopSpeaking()
+        val trimmed = _readSpeakUiState.value.text.trim()
+        if (trimmed.isEmpty()) {
+            cancelReadSpeakTranslation(resetBusyState = true)
+            readSpeakSpeechBridge.stopSpeaking()
             _readSpeakUiState.update {
                 it.copy(
                     statusMessage = rs.emptyTextError,
@@ -1057,7 +1234,337 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
         }
 
         val targetLang = effectiveReadSpeakLanguage()
-        when (val result = voiceController.speakStrict(text, targetLang, tag = READ_SPEAK_TAG)) {
+        val detected = ScriptLanguageDetector.detect(trimmed)
+
+        if (detected is DetectedSourceLanguage.UnsupportedScript) {
+            cancelReadSpeakTranslation(resetBusyState = true)
+            readSpeakSpeechBridge.stopSpeaking()
+            _readSpeakUiState.update {
+                it.copy(
+                    detectedSourceLanguage = null,
+                    isUnsupportedSourceScript = true,
+                    translatedText = null,
+                    translatedForSourceText = null,
+                    translatedSourceLanguage = null,
+                    translatedTargetLanguage = null,
+                    modelAvailability = TranslationModelAvailability.UNSUPPORTED,
+                    statusMessage = rs.unsupportedLanguageError,
+                    isError = true,
+                    missingVoiceLanguage = null,
+                    availableAlternatives = emptyList()
+                )
+            }
+            return
+        }
+
+        val sourceLang = (detected as? DetectedSourceLanguage.Known)?.language
+        if (sourceLang == null || sourceLang == targetLang) {
+            // Source text is already in target language (or language-neutral numbers/symbols).
+            cancelReadSpeakTranslation(resetBusyState = true)
+            _readSpeakUiState.update {
+                it.copy(
+                    detectedSourceLanguage = sourceLang,
+                    isUnsupportedSourceScript = false,
+                    translatedText = null,
+                    translatedForSourceText = null,
+                    translatedSourceLanguage = null,
+                    translatedTargetLanguage = null,
+                    translationEngineKind = TranslationEngineKind.NO_TRANSLATION_NEEDED,
+                    modelAvailability = TranslationModelAvailability.NOT_NEEDED
+                )
+            }
+            if (speakAfter) {
+                speakReadSpeakTextStrict(trimmed, targetLang)
+            }
+            return
+        }
+
+        // Reuse already-verified translation for the exact same input and target language.
+        val snapshot = _readSpeakUiState.value
+        val cachedTranslation = snapshot.translatedText
+        if (!cachedTranslation.isNullOrBlank() &&
+            snapshot.translatedForSourceText == trimmed &&
+            snapshot.translatedSourceLanguage == sourceLang &&
+            snapshot.translatedTargetLanguage == targetLang
+        ) {
+            if (speakAfter) {
+                speakReadSpeakTextStrict(cachedTranslation, targetLang)
+            }
+            return
+        }
+
+        // Prevent duplicate concurrent translation requests for the exact same text & target language.
+        val requestKey = trimmed to targetLang
+        if (readSpeakTranslateJob?.isActive == true && inFlightReadSpeakKey == requestKey) {
+            if (speakAfter) {
+                pendingSpeakAfterTranslation = true
+            }
+            return
+        }
+
+        // Start a single tracked translation request, cancelling any stale request immediately.
+        cancelReadSpeakTranslation(resetBusyState = false)
+        if (readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG) {
+            readSpeakSpeechBridge.stopSpeaking()
+        }
+
+        val requestId = readSpeakTranslationRequestId
+        inFlightReadSpeakKey = requestKey
+        pendingSpeakAfterTranslation = speakAfter
+        val expectedEngineKind = readSpeakTranslator.engineKindFor(sourceLang, targetLang)
+
+        _readSpeakUiState.update { current ->
+            current.copy(
+                detectedSourceLanguage = sourceLang,
+                isUnsupportedSourceScript = false,
+                translatedText = null,
+                translatedForSourceText = null,
+                translatedSourceLanguage = null,
+                translatedTargetLanguage = null,
+                translationEngineKind = expectedEngineKind,
+                isTranslating = true,
+                isDownloadingModel = false,
+                translationProgressMessage = String.format(
+                    rs.translatingToTemplate,
+                    formatLanguageDisplayName(targetLang)
+                ),
+                statusMessage = null,
+                isError = false,
+                missingVoiceLanguage = null,
+                availableAlternatives = emptyList()
+            )
+        }
+
+        readSpeakTranslateJob = viewModelScope.launch {
+            try {
+                val result = readSpeakTranslator.translate(
+                    text = trimmed,
+                    sourceLanguage = sourceLang,
+                    targetLanguage = targetLang
+                ) { progress ->
+                    if (requestId != readSpeakTranslationRequestId) return@translate
+                    val latestStrings = currentReadSpeakStrings()
+                    when (progress) {
+                        ReadSpeakTranslationProgress.CheckingModel -> {
+                            _readSpeakUiState.update {
+                                it.copy(
+                                    isTranslating = true,
+                                    isDownloadingModel = false,
+                                    translationProgressMessage = String.format(
+                                        latestStrings.translatingToTemplate,
+                                        formatLanguageDisplayName(targetLang)
+                                    )
+                                )
+                            }
+                        }
+                        is ReadSpeakTranslationProgress.DownloadingModel -> {
+                            _readSpeakUiState.update {
+                                it.copy(
+                                    isTranslating = true,
+                                    isDownloadingModel = true,
+                                    modelAvailability = TranslationModelAvailability.DOWNLOADING,
+                                    translationProgressMessage = String.format(
+                                        latestStrings.downloadingModelTemplate,
+                                        formatLanguageList(progress.languages)
+                                    )
+                                )
+                            }
+                        }
+                        is ReadSpeakTranslationProgress.Translating -> {
+                            val msg = if (progress.totalChunks > 1) {
+                                String.format(
+                                    latestStrings.translatingPartTemplate,
+                                    (progress.completedChunks + 1).coerceAtMost(progress.totalChunks),
+                                    progress.totalChunks
+                                )
+                            } else {
+                                String.format(
+                                    latestStrings.translatingToTemplate,
+                                    formatLanguageDisplayName(targetLang)
+                                )
+                            }
+                            _readSpeakUiState.update {
+                                it.copy(
+                                    isTranslating = true,
+                                    isDownloadingModel = false,
+                                    translationProgressMessage = msg
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Discard stale results if user switched languages, edited text, stopped, or left screen.
+                if (requestId != readSpeakTranslationRequestId ||
+                    _readSpeakUiState.value.text.trim() != trimmed ||
+                    effectiveReadSpeakLanguage() != targetLang
+                ) {
+                    return@launch
+                }
+
+                val shouldSpeakNow = pendingSpeakAfterTranslation
+                inFlightReadSpeakKey = null
+                pendingSpeakAfterTranslation = false
+                val latestStrings = currentReadSpeakStrings()
+
+                when (result) {
+                    is ReadSpeakTranslationResult.Success -> {
+                        val updatedAvailability = when (result.engineKind) {
+                            TranslationEngineKind.ON_DEVICE_MLKIT -> TranslationModelAvailability.READY_OFFLINE
+                            TranslationEngineKind.ONLINE_MYMEMORY -> TranslationModelAvailability.ONLINE_REQUIRED
+                            TranslationEngineKind.NO_TRANSLATION_NEEDED -> TranslationModelAvailability.NOT_NEEDED
+                        }
+                        _readSpeakUiState.update {
+                            it.copy(
+                                detectedSourceLanguage = result.sourceLanguage,
+                                translatedText = result.translatedText,
+                                translatedForSourceText = trimmed,
+                                translatedSourceLanguage = result.sourceLanguage,
+                                translatedTargetLanguage = result.targetLanguage,
+                                translationEngineKind = result.engineKind,
+                                modelAvailability = updatedAvailability,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = null,
+                                isError = false,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                        if (shouldSpeakNow) {
+                            speakReadSpeakTextStrict(result.translatedText, result.targetLanguage)
+                        }
+                    }
+
+                    is ReadSpeakTranslationResult.OfflineModelRequired -> {
+                        // Never speak original English text when target translation model is missing.
+                        _readSpeakUiState.update {
+                            it.copy(
+                                translatedText = null,
+                                translatedForSourceText = null,
+                                translatedSourceLanguage = null,
+                                translatedTargetLanguage = null,
+                                modelAvailability = TranslationModelAvailability.NOT_DOWNLOADED,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = String.format(
+                                    latestStrings.offlineModelRequiredTemplate,
+                                    formatLanguageList(result.missingLanguages)
+                                ),
+                                isError = true,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                    }
+
+                    is ReadSpeakTranslationResult.NetworkRequiredForLanguage -> {
+                        _readSpeakUiState.update {
+                            it.copy(
+                                translatedText = null,
+                                translatedForSourceText = null,
+                                translatedSourceLanguage = null,
+                                translatedTargetLanguage = null,
+                                modelAvailability = TranslationModelAvailability.ONLINE_REQUIRED,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = String.format(
+                                    latestStrings.offlineOnlineOnlyLanguageTemplate,
+                                    formatLanguageDisplayName(result.language)
+                                ),
+                                isError = true,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                    }
+
+                    is ReadSpeakTranslationResult.UnsupportedLanguage -> {
+                        _readSpeakUiState.update {
+                            it.copy(
+                                translatedText = null,
+                                translatedForSourceText = null,
+                                translatedSourceLanguage = null,
+                                translatedTargetLanguage = null,
+                                modelAvailability = TranslationModelAvailability.UNSUPPORTED,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = latestStrings.unsupportedLanguageError,
+                                isError = true,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                    }
+
+                    is ReadSpeakTranslationResult.ModelDownloadFailed -> {
+                        _readSpeakUiState.update {
+                            it.copy(
+                                translatedText = null,
+                                translatedForSourceText = null,
+                                translatedSourceLanguage = null,
+                                translatedTargetLanguage = null,
+                                modelAvailability = TranslationModelAvailability.NOT_DOWNLOADED,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = String.format(
+                                    latestStrings.modelDownloadFailedTemplate,
+                                    formatLanguageList(result.languages)
+                                ),
+                                isError = true,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                    }
+
+                    is ReadSpeakTranslationResult.TranslationFailed -> {
+                        // Never silently fall back to original text on translation failure.
+                        _readSpeakUiState.update {
+                            it.copy(
+                                translatedText = null,
+                                translatedForSourceText = null,
+                                translatedSourceLanguage = null,
+                                translatedTargetLanguage = null,
+                                isTranslating = false,
+                                isDownloadingModel = false,
+                                translationProgressMessage = null,
+                                statusMessage = String.format(
+                                    latestStrings.translationFailedTemplate,
+                                    formatLanguageDisplayName(result.targetLanguage)
+                                ),
+                                isError = true,
+                                missingVoiceLanguage = null,
+                                availableAlternatives = emptyList()
+                            )
+                        }
+                    }
+                }
+            } catch (ce: CancellationException) {
+                if (requestId == readSpeakTranslationRequestId) {
+                    inFlightReadSpeakKey = null
+                    pendingSpeakAfterTranslation = false
+                    _readSpeakUiState.update {
+                        it.copy(
+                            isTranslating = false,
+                            isDownloadingModel = false,
+                            translationProgressMessage = null
+                        )
+                    }
+                }
+                throw ce
+            }
+        }
+    }
+
+    private fun speakReadSpeakTextStrict(textToSpeak: String, targetLang: AppLanguage) {
+        val rs = currentReadSpeakStrings()
+        when (val result = readSpeakSpeechBridge.speakStrict(textToSpeak, targetLang, tag = READ_SPEAK_TAG)) {
             is SpeakStrictResult.Started -> {
                 _readSpeakUiState.update {
                     it.copy(
@@ -1089,7 +1596,7 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             is SpeakStrictResult.LanguageVoiceMissing -> {
-                val displayName = "${result.requested.nativeName} (${result.requested.englishName})"
+                val displayName = formatLanguageDisplayName(result.requested)
                 _readSpeakUiState.update {
                     it.copy(
                         statusMessage = String.format(rs.missingVoiceTemplate, displayName),
@@ -1103,25 +1610,33 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun pauseReadSpeak() {
-        if (voiceController.activeSpeakingTag.value == READ_SPEAK_TAG && voiceController.isSpeaking.value) {
-            voiceController.pauseSpeaking()
+        if (readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG && readSpeakSpeechBridge.isSpeaking) {
+            readSpeakSpeechBridge.pauseSpeaking()
         }
     }
 
     fun resumeReadSpeak() {
-        if (voiceController.activeSpeakingTag.value == READ_SPEAK_TAG && voiceController.isPaused.value) {
-            voiceController.resumeSpeaking()
+        if (readSpeakSpeechBridge.activeSpeakingTag == READ_SPEAK_TAG && readSpeakSpeechBridge.isPaused) {
+            readSpeakSpeechBridge.resumeSpeaking()
         }
     }
 
     fun repeatReadSpeak() {
-        voiceController.stopSpeaking()
+        readSpeakSpeechBridge.stopSpeaking()
         readSpeakAloud(allowRapidRepeat = true)
     }
 
     fun stopReadSpeak() {
-        voiceController.stopSpeaking()
+        cancelReadSpeakTranslation(resetBusyState = true)
+        readSpeakSpeechBridge.stopSpeaking()
         _readSpeakUiState.update { it.copy(commandFeedback = null) }
+    }
+
+    fun onReadSpeakScreenDisposed() {
+        cancelReadSpeakTranslation(resetBusyState = true)
+        readSpeakModelCheckJob?.cancel()
+        readSpeakSpeechBridge.stopSpeaking()
+        readSpeakSpeechBridge.stopListening()
     }
 
     fun startReadSpeakDictation() {
@@ -1130,16 +1645,9 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
         voiceController.startListening(lang) { recognized ->
             val cleaned = recognized.trim()
             if (cleaned.isNotEmpty()) {
-                _readSpeakUiState.update { current ->
-                    val existing = current.text.trim()
-                    val combined = if (existing.isEmpty()) cleaned else "$existing $cleaned"
-                    current.copy(
-                        text = combined,
-                        statusMessage = null,
-                        isError = false,
-                        commandFeedback = null
-                    )
-                }
+                val existing = _readSpeakUiState.value.text.trim()
+                val combined = if (existing.isEmpty()) cleaned else "$existing $cleaned"
+                updateReadSpeakText(combined)
             }
         }
     }
@@ -1225,6 +1733,9 @@ class MaataluViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         super.onCleared()
+        cancelReadSpeakTranslation(resetBusyState = false)
+        readSpeakModelCheckJob?.cancel()
+        readSpeakTranslator.close()
         voiceController.release()
     }
 }
